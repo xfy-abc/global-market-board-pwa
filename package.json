@@ -1,0 +1,18 @@
+{
+  "name": "global-gold-market-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone-friendly realtime market board PWA for Brent crude, DXY, XAU/USD and Rongtong Gold.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/sw.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

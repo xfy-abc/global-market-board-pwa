@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080a0e" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="金市行情" />
+    <meta
+      name="description"
+      content="布伦特原油、美元指数、XAUUSD、融通金金价实时行情。"
+    />
+    <title>环球金市 · 实时行情</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="环球金市">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 34 34" role="img">
+              <path d="M6.5 22.8 12.2 17l4.1 3.9 10.9-11" />
+              <path d="M21.2 9.9h6v6" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>环球金市</strong>
+            <small>GLOBAL MARKETS</small>
+          </span>
+        </div>
+
+        <button class="connection-pill is-connecting" id="connectionPill" type="button">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connectionText">连接中</span>
+        </button>
+      </header>
+
+      <section class="market-heading" aria-labelledby="pageTitle">
+        <div>
+          <p class="eyebrow">REALTIME QUOTES</p>
+          <h1 id="pageTitle">实时行情</h1>
+        </div>
+        <div class="market-clock">
+          <time id="clock" datetime="">--:--:--</time>
+          <span id="marketNote">正在同步数据</span>
+        </div>
+      </section>
+
+      <section class="quote-board" aria-label="行情列表">
+        <div class="board-head" aria-hidden="true">
+          <span>品种</span>
+          <span>现价</span>
+          <span>涨跌幅</span>
+        </div>
+
+        <article class="quote-row" data-key="brent">
+          <div class="identity">
+            <span class="asset-badge">OIL</span>
+            <span class="asset-copy">
+              <strong>布伦特原油</strong>
+              <small>Brent · B00Y</small>
+            </span>
+          </div>
+          <div class="price-cell">
+            <span class="quote-price">--</span>
+            <span class="quote-unit">美元/桶</span>
+          </div>
+          <div class="change-cell">
+            <span class="quote-percent">--</span>
+            <span class="quote-change">--</span>
+          </div>
+          <span class="lag-indicator" aria-hidden="true"></span>
+        </article>
+
+        <article class="quote-row" data-key="dxy">
+          <div class="identity">
+            <span class="asset-badge">DXY</span>
+            <span class="asset-copy">
+              <strong>美元指数</strong>
+              <small>US Dollar Index</small>
+            </span>
+          </div>
+          <div class="price-cell">
+            <span class="quote-price">--</span>
+            <span class="quote-unit">点</span>
+          </div>
+          <div class="change-cell">
+            <span class="quote-percent">--</span>
+            <span class="quote-change">--</span>
+          </div>
+          <span class="lag-indicator" aria-hidden="true"></span>
+        </article>
+
+        <article class="quote-row" data-key="xauusd">
+          <div class="identity">
+            <span class="asset-badge">XAU</span>
+            <span class="asset-copy">
+              <strong>国际现货黄金</strong>
+              <small>XAU / USD</small>
+            </span>
+          </div>
+          <div class="price-cell">
+            <span class="quote-price">--</span>
+            <span class="quote-unit">美元/盎司</span>
+          </div>
+          <div class="change-cell">
+            <span class="quote-percent">--</span>
+            <span class="quote-change">--</span>
+          </div>
+          <span class="lag-indicator" aria-hidden="true"></span>
+        </article>
+
+        <article class="quote-row quote-row-gold" data-key="rongtong">
+          <div class="identity">
+            <span class="asset-badge">AU</span>
+            <span class="asset-copy">
+              <strong>融通金金价</strong>
+              <small class="dynamic-detail">国内现货 · 回购价</small>
+            </span>
+          </div>
+          <div class="price-cell">
+            <span class="quote-price">--</span>
+            <span class="quote-unit">人民币/克</span>
+          </div>
+          <div class="change-cell">
+            <span class="quote-percent">--</span>
+            <span class="quote-change">--</span>
+          </div>
+          <span class="lag-indicator" aria-hidden="true"></span>
+        </article>
+      </section>
+
+      <p class="update-line" id="updateLine" aria-live="polite">
+        等待行情服务推送
+      </p>
+
+      <section class="install-card" id="installCard" hidden>
+        <div class="install-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+          </svg>
+        </div>
+        <div class="install-copy">
+          <strong>添加到 iPhone 桌面</strong>
+          <span>像 App 一样全屏查看行情</span>
+        </div>
+        <button id="installTipButton" type="button">查看步骤</button>
+      </section>
+
+      <footer class="footer">
+        <p>红色上涨 · 绿色下跌</p>
+        <p>融通金涨跌幅以上海时间当日首次回购报价为参考。</p>
+        <p>
+          数据源：东方财富公开行情、融通金实时报价。行情仅供参考，不构成投资建议。
+        </p>
+      </footer>
+    </main>
+
+    <dialog class="install-dialog" id="installDialog">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">iPHONE PWA</p>
+          <h2>添加到主屏幕</h2>
+        </div>
+        <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <ol>
+        <li>
+          使用 <strong>Safari</strong> 打开本页。
+        </li>
+        <li>
+          点击底部工具栏的
+          <span class="share-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H4v9h16v-9h-2" />
+            </svg>
+          </span>
+          “分享”按钮。
+        </li>
+        <li>向下找到并选择“添加到主屏幕”。</li>
+        <li>点击右上角“添加”，以后从桌面图标直接打开。</li>
+      </ol>
+      <p class="dialog-note">
+        行情会在页面打开时持续推送；iPhone 完全退出 PWA 后，网页无法在后台保持 WebSocket。
+      </p>
+      <button class="dialog-primary" id="dialogDone" type="button">知道了</button>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="noscript">需要启用 JavaScript 才能查看实时行情。</div>
+    </noscript>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
