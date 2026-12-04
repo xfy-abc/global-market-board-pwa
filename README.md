@@ -1,6 +1,12 @@
 # 环球金市 · iPhone 实时行情 PWA
 
-一个无广告、手机优先的实时行情看板。服务端聚合免费公开行情，再通过 WebSocket 推送给浏览器；前端为纯 HTML、CSS、JavaScript，可添加到 iPhone 主屏幕。
+一个无广告、手机优先的实时行情看板。Cloudflare Worker 聚合免费公开行情，通过 Durable Object 向浏览器广播 WebSocket；前端为纯 HTML、CSS、JavaScript，可添加到 iPhone 主屏幕。
+
+当前公网地址：
+
+```text
+https://global-market-board.380514979.workers.dev
+```
 
 ## 已实现
 
@@ -9,6 +15,7 @@
 - 国际现货黄金 `XAU / USD`
 - 融通金黄金回购价、销售价
 - WebSocket 实时推送、断线自动重连、HTTP 轮询降级
+- Cloudflare Worker + SQLite Durable Object，无需自己的服务器
 - 数字跳动提示，中国习惯的红涨绿跌
 - iPhone 安全区适配、PWA 离线外壳、添加到主屏幕指引
 - 单一 `ws` 依赖，无数据库、无广告、无第三方前端库
@@ -19,8 +26,11 @@
 market-board-pwa/
 ├── package.json
 ├── server.mjs                 # 行情聚合、HTTP 静态服务、WebSocket 推送
+├── worker.mjs                 # Cloudflare Worker + Durable Object
+├── wrangler.jsonc             # Cloudflare Workers 配置
 ├── Dockerfile
 ├── render.yaml
+├── vendor/blowfish.mjs        # 融通金官方 WSS 握手所需，MIT
 ├── public/
 │   ├── index.html
 │   ├── styles.css
@@ -49,26 +59,35 @@ curl http://localhost:3000/healthz
 curl http://localhost:3000/api/quotes
 ```
 
-## 部署到公网（推荐 Render）
+## 部署到 Cloudflare Workers（当前使用）
 
-1. 将整个 `market-board-pwa` 文件夹上传到一个 GitHub 仓库。
-2. 登录 [Render](https://render.com/)，选择 **New > Blueprint**。
-3. 连接该 GitHub 仓库。项目内已有 `render.yaml`，确认创建免费 Web Service。
-4. 等待构建结束，得到类似 `https://your-market-board.onrender.com` 的 HTTPS 地址。
-5. 打开 `/healthz`，确认返回 `"ok": true`。
-
-Render 免费实例长时间无人访问时可能休眠，首次打开会慢一些；重新访问后会自行启动。若用于每天高频查看，可升级到始终在线的付费实例。
-
-也可以手动创建 Web Service：
+项目代码已经位于：
 
 ```text
-Runtime: Node
-Build Command: npm ci
-Start Command: npm start
-Health Check Path: /healthz
+https://github.com/xfy-abc/global-market-board-pwa
 ```
 
-服务会自动读取平台提供的 `PORT` 环境变量。
+在有 `package.json` 的目录执行：
+
+```bash
+npx wrangler login
+npm run cf:deploy
+```
+
+`wrangler.jsonc` 已配置：
+
+- Worker 入口 `worker.mjs`
+- 静态 PWA 目录 `public`
+- SQLite Durable Object 类 `MarketHub`
+- `/ws` WebSocket 与 `/api/quotes` 行情接口
+
+Cloudflare 免费计划支持本项目的 SQLite Durable Object。
+
+> `workers.dev` 在少数网络环境可能无法解析，建议最终绑定自己的 Cloudflare 自定义域名。手机网络能打开当前公网地址即可正常安装 PWA。
+
+## Render 可选部署
+
+项目仍保留 `server.mjs` 与 `render.yaml`。Render 目前创建 Web Service 时要求绑定付款方式，即使选择 Free；不需要 Render 时可直接忽略本节。
 
 ## Docker 部署
 
@@ -117,10 +136,11 @@ docker compose up -d --build
 ## 数据源说明
 
 - 布伦特原油、美元指数、XAU/USD：东方财富公开行情接口；失败时自动切换新浪财经公开行情作为备用源。
-- 融通金：融通金实时报价页面公开接口，默认读取北京报价，失败时切换上海报价。
+- 融通金：优先尝试融通金官方 WSS 行情；官方源在当前 Cloudflare 网络不可达时，自动显示明确标注的“上金所 Au99.99 国内现货参考价”，并每 10 分钟重试融通金官方源。
 - 服务端每约 1.6 秒拉取国际行情，每约 2.8 秒拉取融通金，再通过 WebSocket 持续推送给已打开的页面。
 - 页面打开时持续更新；iPhone 完全退出 PWA 后，Safari 不会让网页在后台保持 WebSocket，再次打开时自动恢复连接。
-- 融通金公开接口没有提供前一交易日收盘价，因此该行的涨跌幅以上海时间当天首次获取到的回购报价为参考。主价格显示“回购价”，小字同时显示回购/销售。
+- 融通金官方行情可用时，主价格显示回购价，小字同时显示回购/销售，并使用官方前收计算涨跌幅。
+- 融通金官方行情不可用时，行名会变为“国内现货黄金”，小字明确显示上金所参考价，避免把回退价格误当作融通金报价。
 
 这些是免费公开页面接口，适合个人自用，但没有交易所授权或 SLA 稳定性承诺。接口字段、限频或访问策略可能调整；用于交易决策时应改用有授权的商业行情服务。本看板仅供行情参考，不构成投资建议。
 
@@ -142,7 +162,7 @@ docker compose up -d --build
 RTJ_URLS=http://beijingrtj.com/admin/get_price5.php,http://www.shanghairtj.com/admin/get_price5.php
 ```
 
-融通金不同城市的回购报价可能略有差异。默认先取北京报价。
+`RTJ_URLS` 仅供本地 `server.mjs` 使用；Cloudflare Worker 使用官方 WSS 与上金所参考回退。
 
 ## 常用命令
 

@@ -152,6 +152,7 @@ function renderQuote(quote) {
   if (!row || !Number.isFinite(quote.price)) return;
 
   const priceElement = row.querySelector(".quote-price");
+  const nameElement = row.querySelector(".asset-copy strong");
   const unitElement = row.querySelector(".quote-unit");
   const percentElement = row.querySelector(".quote-percent");
   const changeElement = row.querySelector(".quote-change");
@@ -168,13 +169,17 @@ function renderQuote(quote) {
   );
 
   priceElement.textContent = formatNumber(quote.price, quote.decimals ?? 2);
+  if (quote.name) nameElement.textContent = quote.name;
   priceElement.dataset.price = String(quote.price);
   unitElement.textContent = quote.unit || "";
   percentElement.textContent = formatPercent(quote.changePercent);
   changeElement.textContent = formatSigned(quote.change, quote.decimals ?? 2);
   changeElement.textContent += " 今日";
 
-  if (quote.key === "rongtong" && quote.extra) {
+  if (quote.key === "rongtong" && quote.source?.includes("参考")) {
+    detailElement.textContent = "融通金暂不可用 · 上金所 Au99.99 参考";
+    detailElement.title = "融通金官方价格源暂时不可用";
+  } else if (quote.key === "rongtong" && quote.extra) {
     const buy = formatNumber(quote.extra.buyPrice, 2);
     const sell = Number.isFinite(quote.extra.sellPrice)
       ? formatNumber(quote.extra.sellPrice, 2)
